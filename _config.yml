@@ -1,0 +1,6 @@
+# GitHub Pages: publica só a parte HTML. A API PHP e os arquivos .sql não são enviados ao site
+# (o GitHub Pages não executa PHP nem MySQL; no Pages o site usa o modo local).
+exclude:
+  - api
+  - "*.sql"
+  - README.md

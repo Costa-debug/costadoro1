@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR" hidden>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cardápio • Costa D'Oro</title>
+  <meta name="description" content="Costa D'Oro Pizzaria: veja o cardápio, faça seu pedido online e acompanhe o preparo.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="layout-topo"></div>
+<main id="conteudo" tabindex="-1">
+<section class="hero">
+  <div class="wrap hero__in">
+    <div class="hero__texto">
+      <h1>Paixão que vem do forno para sua mesa.</h1>
+      <p>Escolha os sabores, faça o pedido em poucos toques e acompanhe cada etapa pelo site.</p>
+      <div class="hero__botoes">
+        <a class="btn btn--ouro btn--grande" href="#cardapio">Ver cardápio</a>
+        <a class="btn btn--contorno btn--grande" href="cadastro.html" id="hero-criar-conta" hidden>Criar conta</a>
+      </div>
+    </div>
+    <img class="logo-capa" src="assets/img/logo-costa-doro.png" width="900" height="744" alt="Logotipo da Costa D'Oro Pizzaria: uma fatia de pizza acima do nome em letra cursiva dourada">
+  </div>
+</section>
+
+<section class="passos wrap" aria-labelledby="t-passos">
+  <h2 id="t-passos" class="sr-only">Como pedir</h2>
+  <ol>
+    <li><strong>1. Escolha</strong><span>Toque em "Adicionar" nos itens que quiser.</span></li>
+    <li><strong>2. Finalize</strong><span>Abra o carrinho, informe entrega ou retirada e o pagamento.</span></li>
+    <li><strong>3. Acompanhe</strong><span>Veja o andamento em "Meus pedidos".</span></li>
+  </ol>
+</section>
+
+<section class="cardapio wrap" id="cardapio" aria-labelledby="t-cardapio">
+  <h2 id="t-cardapio">Cardápio</h2>
+  <div class="grade" id="grade"></div>
+</section>
+
+<div class="fundo" id="fundo" hidden></div>
+<aside class="gaveta" id="carrinho" role="dialog" aria-modal="true" aria-labelledby="t-carrinho" hidden>
+  <div class="gaveta__topo">
+    <h2 id="t-carrinho">Seu pedido</h2>
+    <button type="button" class="btn btn--fantasma-escuro" id="fechar-carrinho">Fechar</button>
+  </div>
+
+  <div class="gaveta__corpo" id="area-carrinho">
+    <p class="vazio" id="vazio">Seu carrinho está vazio. Escolha algo no cardápio.</p>
+    <ul class="itens" id="lista-carrinho"></ul>
+
+    <form id="form-pedido" novalidate hidden>
+      <fieldset>
+        <legend>Como você quer receber?</legend>
+        <label class="opcao"><input type="radio" name="tipo" value="entrega" checked> Entrega</label>
+        <label class="opcao"><input type="radio" name="tipo" value="retirada"> Retirar na loja</label>
+      </fieldset>
+
+      <div class="campo" id="campo-endereco">
+        <label for="endereco">Endereço de entrega</label>
+        <textarea id="endereco" name="endereco" rows="2" placeholder="Rua, número, bairro e ponto de referência"></textarea>
+      </div>
+
+      <div class="campo">
+        <label for="pagamento">Forma de pagamento</label>
+        <select id="pagamento" name="pagamento">
+          <option value="pix">Pix</option>
+          <option value="cartao">Cartão (na entrega ou retirada)</option>
+          <option value="dinheiro">Dinheiro</option>
+        </select>
+      </div>
+
+      <div class="campo">
+        <label for="observacoes">Observações (opcional)</label>
+        <input id="observacoes" name="observacoes" type="text" maxlength="200" placeholder="Ex.: sem cebola, troco para R$ 100">
+      </div>
+
+      <p class="erro" id="erro-pedido" role="alert" tabindex="-1" hidden></p>
+      <p class="aviso" id="aviso-login" hidden>
+        Para enviar o pedido, entre na sua conta. Seu carrinho fica salvo.
+        <a href="login.html?voltar=index.html">Entrar</a> ou
+        <a href="cadastro.html?voltar=index.html">criar conta</a>.
+      </p>
+    </form>
+
+    <div class="sucesso" id="sucesso" hidden>
+      <h3>Pedido enviado!</h3>
+      <p>Seu pedido <strong id="num-pedido"></strong> foi recebido pela cozinha.</p>
+      <a class="btn btn--ouro" href="meus-pedidos.html">Acompanhar pedido</a>
+    </div>
+  </div>
+
+  <div class="gaveta__rodape" id="rodape-carrinho" hidden>
+    <div class="total"><span>Total</span><strong id="total-carrinho">R$ 0,00</strong></div>
+    <button type="submit" form="form-pedido" class="btn btn--ouro btn--grande btn--cheio" id="enviar-pedido">Enviar pedido</button>
+  </div>
+</aside>
+</main>
+<div id="layout-rodape"></div>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/layout.js"></script>
+<script src="assets/js/app.js"></script>
+<script>
+CD.iniciar({ titulo: 'Cardápio', pagina: 'cardapio', carrinho: true }).then(async function (u) {
+  document.getElementById('hero-criar-conta').hidden = !!u;
+  const grade = document.getElementById('grade');
+  let produtos = [];
+  try { produtos = await CD.produtos(); }
+  catch (x) { grade.innerHTML = '<p class="erro" role="alert">' + CD.e(x.message) + '</p>'; }
+  grade.innerHTML += produtos.map(function (p) {
+    return '<article class="card" data-cat="' + CD.e(p.categoria) + '">' +
+      '<div class="card__foto"><img src="assets/img/' + CD.e(p.imagem) + '" alt="Embalagem da pizza Costa D\'Oro sabor ' + CD.e(p.nome) + '" width="800" height="600" loading="lazy"></div>' +
+      '<div class="card__corpo"><h3>' + CD.e(p.nome) + '</h3><p>' + CD.e(p.descricao) + '</p></div>' +
+      '<div class="card__rodape"><span class="preco">' + CD.moeda(p.preco) + '</span>' +
+      '<button type="button" class="btn btn--ouro js-add" data-id="' + p.id + '" data-nome="' + CD.e(p.nome) + '" data-preco="' + p.preco + '">' +
+      '<span class="add-txt">Adicionar</span><span class="sr-only"> ' + CD.e(p.nome) + ' ao carrinho</span></button></div>' +
+      '</article>';
+  }).join('');
+  CD.iniciarCarrinho(u);
+});
+</script>
+</body>
+</html>

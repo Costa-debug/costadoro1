@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR" hidden>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel da cozinha • Costa D'Oro</title>
+  <meta name="description" content="Costa D'Oro Pizzaria: veja o cardápio, faça seu pedido online e acompanhe o preparo.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="layout-topo"></div>
+<main id="conteudo" tabindex="-1">
+<section class="wrap pagina">
+  <div class="painel-topo">
+    <h1>Painel da cozinha</h1>
+    <p class="dica">Atualiza sozinho a cada 30 segundos. Em andamento: o pedido mais antigo aparece primeiro.</p>
+  </div>
+  <p class="flash" id="flash" role="status" hidden></p>
+  <div class="abas" id="abas" role="navigation" aria-label="Filtrar pedidos"></div>
+  <p class="vazio" id="vazio" hidden>Nenhum pedido nesta lista.</p>
+  <div class="quadro" id="quadro"></div>
+</section>
+</main>
+<div id="layout-rodape"></div>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/layout.js"></script>
+<script>
+CD.iniciar({ titulo: 'Painel da cozinha', pagina: 'admin', acesso: 'admin' }).then(function () {
+  const e = CD.e;
+  let filtro = CD.param('filtro');
+  if (!CD.FILTROS[filtro]) filtro = 'ativos';
+
+  const flash = sessionStorage.getItem('costadoro_flash');
+  sessionStorage.removeItem('costadoro_flash');
+  if (flash) { const f = document.getElementById('flash'); f.textContent = flash; f.hidden = false; }
+
+  const ICONE_IMPRIMIR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>';
+
+  function cartao(p) {
+    const prox = CD.proximo(p.status, p.tipo);
+    const tel = CD.soDigitos(p.cli_tel);
+    const final = ['entregue', 'cancelado'].indexOf(p.status) !== -1;
+    let meta = CD.data(p.criado_em, true);
+    meta += tel !== ''
+      ? ' • <a href="tel:' + e(tel) + '">' + e(CD.formatarTelefone(tel)) + '</a> • <a href="https://wa.me/55' + e(tel) + '" target="_blank" rel="noopener">WhatsApp</a>'
+      : ' • Sem telefone';
+    if (p.origem === 'manual') meta += ' • <span class="etiqueta">Cadastrado pelo admin</span>';
+    let acoes = '';
+    if (prox || !final) {
+      acoes = '<div class="acoes">' +
+        (prox ? '<button type="button" class="btn btn--ouro" data-id="' + p.id + '" data-acao="avancar">' + e(prox[1]) + '</button>' : '') +
+        (!final ? '<button type="button" class="btn btn--perigo" data-id="' + p.id + '" data-acao="cancelar">Cancelar</button>' : '') +
+        '</div>';
+    }
+    return '<article class="pedido pedido--admin">' +
+      '<header class="pedido__topo"><h2>#' + p.id + ' • ' + e(p.cli_nome) + '</h2>' +
+      '<div class="pedido__canto"><span class="selo selo--' + e(p.status) + '">' + e(CD.STATUS_ROTULOS[p.status]) + '</span>' +
+      '<a class="btn-imprimir" href="admin-imprimir.html?id=' + p.id + '" target="_blank" rel="noopener" title="Imprimir pedido #' + p.id + '" aria-label="Imprimir pedido #' + p.id + ' (abre em nova aba)">' + ICONE_IMPRIMIR + '</a></div></header>' +
+      '<p class="meta">' + meta + '</p>' +
+      '<ul class="resumo resumo--simples">' + p.itens.map(function (i) { return '<li><strong>' + i.quantidade + '×</strong> ' + e(i.nome) + '</li>'; }).join('') + '</ul>' +
+      '<dl class="detalhes">' +
+      '<dt>' + (p.tipo === 'entrega' ? 'Entrega' : 'Retirada') + '</dt><dd>' + (p.tipo === 'entrega' ? e(p.endereco) : 'Cliente retira na loja') + '</dd>' +
+      '<dt>Pagamento</dt><dd>' + e(CD.PAGAMENTO_ROTULOS[p.pagamento]) + ' • <strong>' + CD.moeda(p.total) + '</strong></dd>' +
+      (p.observacoes ? '<dt>Observações</dt><dd>' + e(p.observacoes) + '</dd>' : '') +
+      '</dl>' + acoes + '</article>';
+  }
+
+  async function carregar() {
+    let r;
+    try { r = await CD.painel(filtro); }
+    catch (x) { document.getElementById('quadro').innerHTML = '<p class="erro" role="alert">' + e(x.message) + '</p>'; return; }
+    if (r.erro) { document.getElementById('quadro').innerHTML = '<p class="erro" role="alert">' + e(r.erro) + '</p>'; return; }
+    document.getElementById('abas').innerHTML = Object.keys(CD.FILTROS).map(function (k) {
+      return '<a class="aba" href="?filtro=' + k + '"' + (k === filtro ? ' aria-current="page"' : '') + '>' + e(CD.FILTROS[k][0]) + ' (' + r.contagens[k] + ')</a>';
+    }).join('');
+    document.getElementById('vazio').hidden = r.pedidos.length > 0;
+    document.getElementById('quadro').innerHTML = r.pedidos.map(cartao).join('');
+  }
+
+  document.getElementById('quadro').addEventListener('click', async function (ev) {
+    const b = ev.target.closest('button[data-acao]');
+    if (!b) return;
+    const id = Number(b.dataset.id);
+    if (b.dataset.acao === 'cancelar' && !confirm('Cancelar o pedido #' + id + '?')) return;
+    b.disabled = true;
+    try { await CD.mudarStatus(id, b.dataset.acao); } catch (x) { alert(x.message); }
+    await carregar();
+  });
+
+  carregar();
+  // Atualiza a cada 30 segundos, se ninguém estiver usando um botão ou campo da página
+  setInterval(function () {
+    if (!document.activeElement || document.activeElement === document.body) carregar();
+  }, 30000);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR" hidden>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cadastrar pedido • Costa D'Oro</title>
+  <meta name="description" content="Costa D'Oro Pizzaria: veja o cardápio, faça seu pedido online e acompanhe o preparo.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="layout-topo"></div>
+<main id="conteudo" tabindex="-1">
+<section class="wrap pagina">
+  <h1>Cadastrar pedido</h1>
+  <p class="dica">Para clientes que pedem por telefone ou na loja. O pedido entra no Painel da cozinha como qualquer outro.</p>
+
+  <div class="erro" id="erros" role="alert" tabindex="-1" hidden>
+    <strong>Confira os dados:</strong>
+    <ul class="lista-erros" id="lista-erros"></ul>
+  </div>
+
+  <form id="form-cadastrar" class="form-admin" novalidate>
+    <div class="bloco">
+      <h2>Cliente</h2>
+      <div class="duas">
+        <div class="campo">
+          <label for="nome">Nome do cliente</label>
+          <input id="nome" name="nome" type="text" autocomplete="off" required>
+        </div>
+        <div class="campo">
+          <label for="telefone">Telefone com DDD (opcional)</label>
+          <input id="telefone" name="telefone" type="tel" inputmode="numeric" autocomplete="off" placeholder="(54) 99999-9999">
+        </div>
+      </div>
+    </div>
+
+    <div class="bloco">
+      <h2>Pizzas</h2>
+      <ul class="linhas-item" id="linhas-item"></ul>
+    </div>
+
+    <div class="bloco">
+      <h2>Entrega e pagamento</h2>
+      <fieldset>
+        <legend>Como o cliente vai receber?</legend>
+        <label class="opcao"><input type="radio" name="tipo" value="entrega" checked> Entrega</label>
+        <label class="opcao"><input type="radio" name="tipo" value="retirada"> Retirar na loja</label>
+      </fieldset>
+      <div class="campo" id="campo-endereco">
+        <label for="endereco">Endereço de entrega</label>
+        <textarea id="endereco" name="endereco" rows="2" placeholder="Rua, número, bairro e ponto de referência"></textarea>
+      </div>
+      <div class="campo">
+        <label for="pagamento">Forma de pagamento</label>
+        <select id="pagamento" name="pagamento"></select>
+      </div>
+      <div class="campo">
+        <label for="observacoes">Observações (opcional)</label>
+        <input id="observacoes" name="observacoes" type="text" maxlength="200" placeholder="Ex.: sem cebola, troco para R$ 100">
+      </div>
+    </div>
+
+    <div class="barra-total">
+      <div class="barra-total__valor"><span>Total</span><strong id="total-cadastro">R$ 0,00</strong></div>
+      <button class="btn btn--ouro btn--grande" type="submit">Cadastrar pedido</button>
+    </div>
+  </form>
+</section>
+</main>
+<div id="layout-rodape"></div>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/layout.js"></script>
+<script>
+CD.iniciar({ titulo: 'Cadastrar pedido', pagina: 'cadastrar', acesso: 'admin' }).then(async function () {
+  const e = CD.e;
+  const form = document.getElementById('form-cadastrar');
+  const totalEl = document.getElementById('total-cadastro');
+  const campoEnd = document.getElementById('campo-endereco');
+  const caixaErros = document.getElementById('erros');
+  const botao = form.querySelector('button[type=submit]');
+
+  function mostrarErros(lista) {
+    document.getElementById('lista-erros').innerHTML = lista.map(function (m) { return '<li>' + e(m) + '</li>'; }).join('');
+    caixaErros.hidden = !lista.length;
+    if (lista.length) { caixaErros.focus(); caixaErros.scrollIntoView({ block: 'start' }); }
+  }
+
+  form.pagamento.innerHTML = Object.keys(CD.PAGAMENTO_ROTULOS).map(function (k) {
+    return '<option value="' + e(k) + '">' + e(CD.PAGAMENTO_ROTULOS[k]) + '</option>';
+  }).join('');
+
+  let produtos = [];
+  try { produtos = await CD.produtos(); } catch (x) { mostrarErros([x.message]); }
+  document.getElementById('linhas-item').innerHTML = produtos.map(function (p) {
+    const n = e(p.nome);
+    return '<li class="linha-item"><div class="linha-item__txt"><strong>' + n + '</strong><span class="preco-mini">' + CD.moeda(p.preco) + '</span></div>' +
+      '<div class="qtd" role="group" aria-label="Quantidade de ' + n + '">' +
+      '<button type="button" class="js-menos" aria-label="Diminuir ' + n + '">−</button>' +
+      '<input type="number" class="qtd-input" name="qtd[' + p.id + ']" data-id="' + p.id + '" min="0" max="20" value="0" inputmode="numeric" aria-label="Quantidade de ' + n + '" data-preco="' + p.preco + '">' +
+      '<button type="button" class="js-mais" aria-label="Aumentar ' + n + '">+</button></div></li>';
+  }).join('');
+
+  const inputs = form.querySelectorAll('.qtd-input');
+  function qtd(v) { let n = parseInt(v, 10); if (isNaN(n) || n < 0) n = 0; return Math.min(20, n); }
+  function atualizar() {
+    let t = 0;
+    inputs.forEach(function (i) { t += qtd(i.value) * parseFloat(i.getAttribute('data-preco')); });
+    totalEl.textContent = CD.moeda(t);
+  }
+  form.querySelectorAll('.linha-item').forEach(function (li) {
+    const inp = li.querySelector('.qtd-input');
+    li.querySelector('.js-menos').addEventListener('click', function () { inp.value = Math.max(0, qtd(inp.value) - 1); atualizar(); });
+    li.querySelector('.js-mais').addEventListener('click', function () { inp.value = Math.min(20, qtd(inp.value) + 1); atualizar(); });
+    inp.addEventListener('input', atualizar);
+  });
+  function tipoMudou() { campoEnd.hidden = form.tipo.value !== 'entrega'; }
+  form.querySelectorAll('input[name=tipo]').forEach(function (r) { r.addEventListener('change', tipoMudou); });
+  tipoMudou();
+  atualizar();
+
+  form.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    const v = {
+      nome: form.nome.value.trim(), telefone: form.telefone.value.trim(), tipo: form.tipo.value,
+      endereco: form.endereco.value.trim(), pagamento: form.pagamento.value, observacoes: form.observacoes.value.trim(),
+    };
+    const qtds = {};
+    inputs.forEach(function (i) { qtds[i.dataset.id] = qtd(i.value); });
+    const local = CD.validarManual(v, qtds, produtos);
+    if (local.erros.length) { mostrarErros(local.erros); return; }
+    botao.disabled = true;
+    try {
+      const r = await CD.cadastrarPedidoManual(v, qtds);
+      if (r && r.ok) {
+        sessionStorage.setItem('costadoro_flash', 'Pedido #' + r.id + ' cadastrado e enviado para a cozinha.');
+        location.href = 'admin-pedidos.html';
+        return;
+      }
+      mostrarErros((r && r.erros) || [(r && r.erro) || 'Não foi possível salvar o pedido.']);
+    } catch (x) {
+      mostrarErros([x.message]);
+    }
+    botao.disabled = false;
+  });
+});
+</script>
+</body>
+</html>

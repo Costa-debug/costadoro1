@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR" hidden>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Criar conta • Costa D'Oro</title>
+  <meta name="description" content="Costa D'Oro Pizzaria: veja o cardápio, faça seu pedido online e acompanhe o preparo.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="layout-topo"></div>
+<main id="conteudo" tabindex="-1">
+<section class="form-pagina">
+  <div class="form-caixa">
+    <h1>Criar conta</h1>
+    <p class="sub">Leva menos de um minuto. Você só precisa do telefone para entrar depois.</p>
+    <p class="erro" id="erro" role="alert" hidden></p>
+    <form id="form-cadastro" novalidate>
+      <div class="duas">
+        <div class="campo">
+        <label for="nome">Nome</label>
+        <input id="nome" name="nome" type="text" autocomplete="given-name" required>
+        <span class="erro-campo" id="e-nome" hidden></span>
+      </div>
+        <div class="campo">
+        <label for="sobrenome">Sobrenome</label>
+        <input id="sobrenome" name="sobrenome" type="text" autocomplete="family-name" required>
+        <span class="erro-campo" id="e-sobrenome" hidden></span>
+      </div>
+      </div>
+      <div class="campo">
+        <label for="telefone">Telefone (com DDD)</label>
+        <input id="telefone" name="telefone" type="tel" autocomplete="tel" required inputmode="numeric" placeholder="(51) 99999-9999">
+        <span class="erro-campo" id="e-telefone" hidden></span>
+      </div>
+      <div class="campo">
+        <label for="senha">Senha (mínimo 6 caracteres)</label>
+        <div class="senha-wrap">
+          <input id="senha" name="senha" type="password" autocomplete="new-password" required>
+          <button type="button" class="ver-senha" aria-controls="senha"></button>
+        </div>
+        <span class="erro-campo" id="e-senha" hidden></span>
+      </div>
+      <div class="campo">
+        <label for="confirmar">Repita a senha</label>
+        <div class="senha-wrap">
+          <input id="confirmar" name="confirmar" type="password" autocomplete="new-password" required>
+          <button type="button" class="ver-senha" aria-controls="confirmar"></button>
+        </div>
+        <span class="erro-campo" id="e-confirmar" hidden></span>
+      </div>
+      <button class="btn btn--ouro btn--grande btn--cheio" type="submit">Criar conta</button>
+    </form>
+    <p class="troca">Já tem conta? <a id="link-login" href="login.html">Entrar</a></p>
+  </div>
+</section>
+</main>
+<div id="layout-rodape"></div>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/layout.js"></script>
+<script>
+CD.iniciar({ titulo: 'Criar conta', pagina: 'cadastro', acesso: 'visitante' }).then(function () {
+  const voltar = CD.param('voltar') || '';
+  if (voltar) document.getElementById('link-login').href = 'login.html?voltar=' + encodeURIComponent(voltar);
+  const form = document.getElementById('form-cadastro');
+  const erroGeral = document.getElementById('erro');
+  const botao = form.querySelector('button[type=submit]');
+  const CAMPOS = ['nome', 'sobrenome', 'telefone', 'senha', 'confirmar'];
+
+  function mostrarErros(erros) {
+    let primeiro = null;
+    CAMPOS.forEach(function (k) {
+      const inp = form[k], msg = document.getElementById('e-' + k);
+      if (erros[k]) {
+        msg.textContent = erros[k]; msg.hidden = false;
+        inp.setAttribute('aria-invalid', 'true'); inp.setAttribute('aria-describedby', 'e-' + k);
+        if (!primeiro) primeiro = inp;
+      } else {
+        msg.hidden = true; inp.removeAttribute('aria-invalid'); inp.removeAttribute('aria-describedby');
+      }
+    });
+    if (primeiro) primeiro.focus();
+  }
+
+  form.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    erroGeral.hidden = true;
+    const v = {
+      nome: form.nome.value.trim(), sobrenome: form.sobrenome.value.trim(), telefone: form.telefone.value.trim(),
+      senha: form.senha.value, confirmar: form.confirmar.value,
+    };
+    const erros = CD.validarCadastro(v);
+    mostrarErros(erros);
+    if (Object.keys(erros).length) return;
+    botao.disabled = true;
+    try {
+      const r = await CD.cadastrar(v);
+      if (r && r.ok) { location.href = CD.destinoSeguro(voltar, 'index.html'); return; }
+      if (r && r.erros) mostrarErros(r.erros);
+      else { erroGeral.textContent = (r && r.erro) || 'Não foi possível criar a conta.'; erroGeral.hidden = false; }
+    } catch (x) {
+      erroGeral.textContent = x.message; erroGeral.hidden = false;
+    }
+    botao.disabled = false;
+  });
+});
+</script>
+</body>
+</html>

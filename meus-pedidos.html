@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR" hidden>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meus pedidos • Costa D'Oro</title>
+  <meta name="description" content="Costa D'Oro Pizzaria: veja o cardápio, faça seu pedido online e acompanhe o preparo.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="layout-topo"></div>
+<main id="conteudo" tabindex="-1">
+<section class="wrap pagina">
+  <h1>Meus pedidos</h1>
+  <p class="vazio" id="vazio" hidden>Você ainda não fez nenhum pedido. <a href="index.html#cardapio">Ver cardápio</a></p>
+  <div class="lista-pedidos" id="lista"></div>
+</section>
+</main>
+<div id="layout-rodape"></div>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/layout.js"></script>
+<script>
+CD.iniciar({ titulo: 'Meus pedidos', pagina: 'pedidos', acesso: 'login' }).then(async function () {
+  const e = CD.e, ativos = ['novo', 'preparo', 'pronto', 'saiu'];
+  const lista = document.getElementById('lista');
+  let pedidos;
+  try { pedidos = await CD.meusPedidos(); }
+  catch (x) { lista.innerHTML = '<p class="erro" role="alert">' + e(x.message) + '</p>'; return; }
+  document.getElementById('vazio').hidden = pedidos.length > 0;
+  lista.innerHTML = pedidos.map(function (p) {
+    return '<article class="pedido">' +
+      '<header class="pedido__topo"><h2>Pedido #' + p.id + '</h2>' +
+      '<span class="selo selo--' + e(p.status) + '">' + e(CD.STATUS_ROTULOS[p.status]) + '</span></header>' +
+      '<p class="meta">' + CD.data(p.criado_em) + ' • ' + (p.tipo === 'entrega' ? 'Entrega' : 'Retirada na loja') + ' • ' + e(CD.PAGAMENTO_ROTULOS[p.pagamento]) + '</p>' +
+      '<ul class="resumo">' + p.itens.map(function (i) {
+        return '<li><span>' + i.quantidade + '× ' + e(i.nome) + '</span><span>' + CD.moeda(i.preco * i.quantidade) + '</span></li>';
+      }).join('') + '</ul>' +
+      '<p class="total-linha"><span>Total</span><strong>' + CD.moeda(p.total) + '</strong></p>' +
+      (ativos.indexOf(p.status) !== -1 ? '<p class="dica">Esta página mostra o andamento atual. Atualize para ver mudanças.</p>' : '') +
+      '</article>';
+  }).join('');
+});
+</script>
+</body>
+</html>

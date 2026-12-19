@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR" hidden>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar • Costa D'Oro</title>
+  <meta name="description" content="Costa D'Oro Pizzaria: veja o cardápio, faça seu pedido online e acompanhe o preparo.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="layout-topo"></div>
+<main id="conteudo" tabindex="-1">
+<section class="form-pagina">
+  <div class="form-caixa">
+    <h1>Entrar</h1>
+    <p class="sub">Use o telefone e a senha que você cadastrou.</p>
+    <p class="erro" id="erro" role="alert" hidden></p>
+    <form id="form-login" novalidate>
+      <div class="campo">
+        <label for="telefone">Telefone (com DDD)</label>
+        <input id="telefone" name="telefone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="(51) 99999-9999" required>
+      </div>
+      <div class="campo">
+        <label for="senha">Senha</label>
+        <div class="senha-wrap">
+          <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+          <button type="button" class="ver-senha" aria-controls="senha"></button>
+        </div>
+      </div>
+      <button class="btn btn--ouro btn--grande btn--cheio" type="submit">Entrar</button>
+    </form>
+    <p class="troca">Ainda não tem conta? <a id="link-cadastro" href="cadastro.html">Criar conta</a></p>
+  </div>
+</section>
+</main>
+<div id="layout-rodape"></div>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/layout.js"></script>
+<script>
+CD.iniciar({ titulo: 'Entrar', pagina: 'login', acesso: 'visitante' }).then(function () {
+  const voltar = CD.param('voltar') || '';
+  if (voltar) document.getElementById('link-cadastro').href = 'cadastro.html?voltar=' + encodeURIComponent(voltar);
+  const form = document.getElementById('form-login');
+  const erro = document.getElementById('erro');
+  const botao = form.querySelector('button[type=submit]');
+  form.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    erro.hidden = true;
+    botao.disabled = true;
+    try {
+      const r = await CD.entrar(form.telefone.value, form.senha.value);
+      if (r && r.usuario) {
+        const padrao = r.usuario.admin ? 'admin-pedidos.html' : 'index.html';
+        location.href = CD.destinoSeguro(voltar, padrao);
+        return;
+      }
+      erro.textContent = (r && r.erro) || 'Telefone ou senha incorretos. Confira os dados e tente de novo.';
+    } catch (x) {
+      erro.textContent = x.message;
+    }
+    erro.hidden = false;
+    form.senha.value = '';
+    botao.disabled = false;
+  });
+});
+</script>
+</body>
+</html>
