@@ -31,7 +31,7 @@
   <h2 id="t-passos" class="sr-only">Como pedir</h2>
   <ol>
     <li><strong>1. Escolha</strong><span>Toque em "Adicionar" nos itens que quiser.</span></li>
-    <li><strong>2. Finalize</strong><span>Abra o carrinho, informe entrega ou retirada e o pagamento.</span></li>
+    <li><strong>2. Finalize</strong><span>Abra o carrinho, escolha o pagamento e envie. A retirada é na loja.</span></li>
     <li><strong>3. Acompanhe</strong><span>Veja o andamento em "Meus pedidos".</span></li>
   </ol>
 </section>
@@ -53,7 +53,7 @@
     <ul class="itens" id="lista-carrinho"></ul>
 
     <form id="form-pedido" novalidate hidden>
-      <fieldset>
+      <fieldset id="bloco-tipo">
         <legend>Como você quer receber?</legend>
         <label class="opcao"><input type="radio" name="tipo" value="entrega" checked> Entrega</label>
         <label class="opcao"><input type="radio" name="tipo" value="retirada"> Retirar na loja</label>
@@ -64,6 +64,11 @@
         <textarea id="endereco" name="endereco" rows="2" placeholder="Rua, número, bairro e ponto de referência"></textarea>
       </div>
 
+      <div class="info-retirada" id="info-retirada" hidden>
+        <strong>Retirada na loja</strong>
+        <span id="endereco-retirada"></span>
+      </div>
+
       <div class="campo">
         <label for="pagamento">Forma de pagamento</label>
         <select id="pagamento" name="pagamento">
@@ -71,6 +76,14 @@
           <option value="cartao">Cartão (na entrega ou retirada)</option>
           <option value="dinheiro">Dinheiro</option>
         </select>
+      </div>
+
+      <div class="pix" id="aviso-pix">
+        <p>Pague com Pix usando a chave:</p>
+        <div class="pix__linha">
+          <strong class="pix__chave"></strong>
+          <button type="button" class="btn btn--contorno" data-copiar aria-live="polite">Copiar chave</button>
+        </div>
       </div>
 
       <div class="campo">
@@ -89,6 +102,8 @@
     <div class="sucesso" id="sucesso" hidden>
       <h3>Pedido enviado!</h3>
       <p>Seu pedido <strong id="num-pedido"></strong> foi recebido pela cozinha.</p>
+      <p class="retirada" id="sucesso-retirada" hidden><strong>Retire seu pedido em:</strong> <span class="endereco-loja"></span></p>
+      <p class="pix" id="sucesso-pix" hidden>Falta só o pagamento por Pix. Chave: <strong class="pix__chave"></strong></p>
       <a class="btn btn--ouro" href="meus-pedidos.html">Acompanhar pedido</a>
     </div>
   </div>

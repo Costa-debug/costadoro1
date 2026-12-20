@@ -233,3 +233,13 @@ legend { padding: 0; margin-bottom: .4rem; width: 100%; }
 .barra-total { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: .9rem 1.1rem; background: #121212; border: 1px solid var(--linha); border-radius: var(--raio); margin-top: 1rem; }
 .barra-total__valor { display: flex; align-items: baseline; gap: .75rem; font-size: 1.1rem; }
 .barra-total__valor strong { font: 700 1.9rem var(--fonte-titulo); color: var(--ouro); }
+
+/* Retirada na loja e chave Pix */
+.info-retirada { display: grid; gap: .15rem; padding: .75rem 1rem; margin-bottom: 1rem; border: 1px solid var(--linha); border-radius: 12px; background: rgba(212, 175, 106, .08); }
+.info-retirada strong { color: var(--ouro-2); }
+.retirada { margin: .75rem 0; padding: .65rem .9rem; border: 1px solid var(--linha); border-left: 3px solid var(--ouro); border-radius: 10px; background: rgba(212, 175, 106, .08); }
+.pix { margin: 0 0 1rem; padding: .75rem 1rem; border: 1px solid var(--ouro); border-radius: 12px; background: rgba(212, 175, 106, .1); }
+.pix p { margin: 0 0 .5rem; }
+.pix__linha { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.pix__chave { font: 700 1.3rem var(--fonte); letter-spacing: .04em; color: var(--ouro-2); overflow-wrap: anywhere; }
+.sucesso .retirada, .sucesso .pix { text-align: left; }

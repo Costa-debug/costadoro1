@@ -60,7 +60,7 @@
     const tel = CD.soDigitos(p.cli_tel);
     document.getElementById('ticket').innerHTML =
       '<h1>Costa D\'Oro</h1>' +
-      '<p class="loja">Pizzaria • Rua Antônio José Barlete, 10 • Carazinho<br>(54) 99987-2017</p>' +
+      '<p class="loja">Pizzaria • ' + e(CD.ENDERECO_RETIRADA) + '<br>(54) 99987-2017</p>' +
       '<div class="num">PEDIDO #' + p.id + '</div>' +
       '<p class="tipo">' + (p.tipo === 'entrega' ? 'Entrega' : 'Retirada na loja') + '</p>' +
       '<dl>' +

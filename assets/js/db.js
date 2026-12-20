@@ -34,6 +34,13 @@
   // No modo 'mysql' a lista fica em api/config.php; no 'supabase', na tabela admin_telefones.
   const ADMIN_TELEFONES = ['54999872017'];
 
+  // Dados da loja: mude aqui e vale para o site inteiro.
+  //   ENTREGA_ATIVA = false → só retirada na loja. Para voltar a oferecer entrega, troque por true
+  //   (no modo Supabase, troque também a função entrega_ativa() no supabase.sql; no modo MySQL, veja api/api.php).
+  const ENDERECO_RETIRADA = 'Avenida Antônio José Barlete, 10 - Santo Antônio';
+  const CHAVE_PIX = '94661769020';
+  const ENTREGA_ATIVA = false;
+
   const CHAVE_DB = 'costadoro_db';
   const CHAVE_SESSAO = 'costadoro_sessao';
 
@@ -41,7 +48,7 @@
     novo: 'Pedido recebido', preparo: 'Em preparo', pronto: 'Pronto',
     saiu: 'Saiu para entrega', entregue: 'Entregue', cancelado: 'Cancelado',
   };
-  const PAGAMENTO_ROTULOS = { pix: 'Pix', cartao: 'Cartão na entrega/retirada', dinheiro: 'Dinheiro' };
+  const PAGAMENTO_ROTULOS = { pix: 'Pix', cartao: 'Cartão', dinheiro: 'Dinheiro' };
   const FILTROS = {
     ativos: ['Em andamento', function (p) { return ['novo', 'preparo', 'pronto', 'saiu'].indexOf(p.status) !== -1; }],
     entregue: ['Entregues', function (p) { return p.status === 'entregue'; }],
@@ -96,6 +103,7 @@
     if (tamanho(v.nome) < 2) erros.push('Informe o nome do cliente.');
     if (tel !== '' && !/^\d{10,11}$/.test(tel)) erros.push('O telefone precisa ter DDD, por exemplo (54) 99999-9999. Se o cliente não tiver, deixe em branco.');
     if (['entrega', 'retirada'].indexOf(v.tipo) === -1) erros.push('Escolha entrega ou retirada.');
+    if (v.tipo === 'entrega' && !ENTREGA_ATIVA) erros.push('No momento só temos retirada na loja.');
     if (['pix', 'cartao', 'dinheiro'].indexOf(v.pagamento) === -1) erros.push('Escolha a forma de pagamento.');
     if (v.tipo === 'entrega' && tamanho(v.endereco) < 8) erros.push('Informe o endereço completo para a entrega.');
     const linhas = [];
@@ -112,6 +120,7 @@
     const endereco = String(d.endereco || '').trim();
     const itens = d.itens || [];
     if (['entrega', 'retirada'].indexOf(tipo) === -1) return { erro: 'Escolha entrega ou retirada.' };
+    if (tipo === 'entrega' && !ENTREGA_ATIVA) return { erro: 'No momento só temos retirada na loja.' };
     if (['pix', 'cartao', 'dinheiro'].indexOf(pagamento) === -1) return { erro: 'Escolha a forma de pagamento.' };
     if (tipo === 'entrega' && tamanho(endereco) < 8) return { erro: 'Informe o endereço completo para a entrega.' };
     if (!Array.isArray(itens) || !itens.length) return { erro: 'Seu carrinho está vazio.' };
@@ -573,6 +582,7 @@
   }
 
   window.CD = {
+    ENDERECO_RETIRADA: ENDERECO_RETIRADA, CHAVE_PIX: CHAVE_PIX, ENTREGA_ATIVA: ENTREGA_ATIVA,
     MODO: MODO, STATUS_ROTULOS: STATUS_ROTULOS, PAGAMENTO_ROTULOS: PAGAMENTO_ROTULOS, FILTROS: FILTROS, CHAVE_DB: CHAVE_DB,
     e: e, moeda: moeda, soDigitos: soDigitos, formatarTelefone: formatarTelefone, data: data, param: param,
     tamanho: tamanho, corta: corta, destinoSeguro: destinoSeguro, proximo: proximo,

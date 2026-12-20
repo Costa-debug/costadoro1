@@ -35,6 +35,9 @@ CD.iniciar({ titulo: 'Meus pedidos', pagina: 'pedidos', acesso: 'login' }).then(
       '<header class="pedido__topo"><h2>Pedido #' + p.id + '</h2>' +
       '<span class="selo selo--' + e(p.status) + '">' + e(CD.STATUS_ROTULOS[p.status]) + '</span></header>' +
       '<p class="meta">' + CD.data(p.criado_em) + ' • ' + (p.tipo === 'entrega' ? 'Entrega' : 'Retirada na loja') + ' • ' + e(CD.PAGAMENTO_ROTULOS[p.pagamento]) + '</p>' +
+      (p.tipo === 'retirada' && ['novo', 'preparo', 'pronto'].indexOf(p.status) !== -1
+        ? '<p class="retirada"><strong>Retire seu pedido em:</strong> ' + e(CD.ENDERECO_RETIRADA) + '</p>'
+        : (p.tipo === 'entrega' && p.endereco ? '<p class="retirada"><strong>Entrega em:</strong> ' + e(p.endereco) + '</p>' : '')) +
       '<ul class="resumo">' + p.itens.map(function (i) {
         return '<li><span>' + i.quantidade + '× ' + e(i.nome) + '</span><span>' + CD.moeda(i.preco * i.quantidade) + '</span></li>';
       }).join('') + '</ul>' +

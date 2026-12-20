@@ -4,6 +4,10 @@
 // meus-pedidos.php, admin/pedidos.php, admin/cadastrar.php e admin/imprimir.php.
 require_once __DIR__ . '/config.php';
 
+// Entrega desligada por enquanto: só retirada na loja.
+// Para voltar a oferecer entrega, coloque  const ENTREGA_ATIVA = true;  em api/config.php.
+if (!defined('ENTREGA_ATIVA')) define('ENTREGA_ATIVA', false);
+
 session_start();
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -201,6 +205,7 @@ switch ("$metodo $acao") {
         $obs = trim((string)($d['observacoes'] ?? ''));
         $itens = $d['itens'] ?? [];
         if (!in_array($tipo, ['entrega', 'retirada'], true)) responder(422, ['erro' => 'Escolha entrega ou retirada.']);
+        if ($tipo === 'entrega' && !ENTREGA_ATIVA) responder(422, ['erro' => 'No momento só temos retirada na loja.']);
         if (!in_array($pagamento, ['pix', 'cartao', 'dinheiro'], true)) responder(422, ['erro' => 'Escolha a forma de pagamento.']);
         if ($tipo === 'entrega' && mb_strlen($endereco) < 8) responder(422, ['erro' => 'Informe o endereço completo para a entrega.']);
         if (!is_array($itens) || !$itens) responder(422, ['erro' => 'Seu carrinho está vazio.']);
@@ -238,6 +243,7 @@ switch ("$metodo $acao") {
         if (mb_strlen($v['nome']) < 2) $erros[] = 'Informe o nome do cliente.';
         if ($tel !== '' && !preg_match('/^\d{10,11}$/', $tel)) $erros[] = 'O telefone precisa ter DDD, por exemplo (54) 99999-9999. Se o cliente não tiver, deixe em branco.';
         if (!in_array($v['tipo'], ['entrega', 'retirada'], true)) $erros[] = 'Escolha entrega ou retirada.';
+        if ($v['tipo'] === 'entrega' && !ENTREGA_ATIVA) $erros[] = 'No momento só temos retirada na loja.';
         if (!in_array($v['pagamento'], ['pix', 'cartao', 'dinheiro'], true)) $erros[] = 'Escolha a forma de pagamento.';
         if ($v['tipo'] === 'entrega' && mb_strlen($v['endereco']) < 8) $erros[] = 'Informe o endereço completo para a entrega.';
         // Os preços vêm do banco, nunca do formulário.

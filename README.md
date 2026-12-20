@@ -4,6 +4,21 @@ Site da pizzaria com cardápio, carrinho, conta de cliente, "Meus pedidos", pain
 cadastro manual de pedidos e comanda para impressão. Todas as páginas são HTML com JavaScript.
 Os dados podem ficar no **Supabase** (banco online, funciona no GitHub Pages), no **MySQL** (XAMPP) ou no **próprio navegador**.
 
+## Dados da loja (retirada, Pix e entrega)
+
+No começo de `assets/js/db.js`:
+
+```js
+const ENDERECO_RETIRADA = 'Avenida Antônio José Barlete, 10 - Santo Antônio'; // rodapé, carrinho, Meus pedidos, comanda
+const CHAVE_PIX = '94661769020';   // aparece quando o cliente escolhe Pix
+const ENTREGA_ATIVA = false;       // false = só retirada na loja
+```
+
+Por enquanto **só existe retirada na loja**. O servidor também recusa pedidos de entrega:
+no Supabase, pela função `entrega_ativa()` do `supabase.sql`; no MySQL, por `ENTREGA_ATIVA` em `api/api.php`.
+Para voltar a oferecer entrega, troque nos três lugares (`db.js`, `supabase.sql` e, se usar MySQL, `api/config.php`)
+e rode o `supabase.sql` de novo.
+
 ## Páginas
 
 | HTML | Antes (PHP) |

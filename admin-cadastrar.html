@@ -44,7 +44,7 @@
 
     <div class="bloco">
       <h2>Entrega e pagamento</h2>
-      <fieldset>
+      <fieldset id="bloco-tipo">
         <legend>Como o cliente vai receber?</legend>
         <label class="opcao"><input type="radio" name="tipo" value="entrega" checked> Entrega</label>
         <label class="opcao"><input type="radio" name="tipo" value="retirada"> Retirar na loja</label>
@@ -53,9 +53,20 @@
         <label for="endereco">Endereço de entrega</label>
         <textarea id="endereco" name="endereco" rows="2" placeholder="Rua, número, bairro e ponto de referência"></textarea>
       </div>
+      <div class="info-retirada" id="info-retirada" hidden>
+        <strong>Retirada na loja</strong>
+        <span id="endereco-retirada"></span>
+      </div>
       <div class="campo">
         <label for="pagamento">Forma de pagamento</label>
         <select id="pagamento" name="pagamento"></select>
+      </div>
+      <div class="pix" id="aviso-pix">
+        <p>Chave Pix para o cliente pagar:</p>
+        <div class="pix__linha">
+          <strong class="pix__chave"></strong>
+          <button type="button" class="btn btn--contorno" data-copiar aria-live="polite">Copiar chave</button>
+        </div>
       </div>
       <div class="campo">
         <label for="observacoes">Observações (opcional)</label>
@@ -88,7 +99,7 @@ CD.iniciar({ titulo: 'Cadastrar pedido', pagina: 'cadastrar', acesso: 'admin' })
     if (lista.length) { caixaErros.focus(); caixaErros.scrollIntoView({ block: 'start' }); }
   }
 
-  form.pagamento.innerHTML = Object.keys(CD.PAGAMENTO_ROTULOS).map(function (k) {
+  form.elements.pagamento.innerHTML = Object.keys(CD.PAGAMENTO_ROTULOS).map(function (k) {
     return '<option value="' + e(k) + '">' + e(CD.PAGAMENTO_ROTULOS[k]) + '</option>';
   }).join('');
 
@@ -116,7 +127,16 @@ CD.iniciar({ titulo: 'Cadastrar pedido', pagina: 'cadastrar', acesso: 'admin' })
     li.querySelector('.js-mais').addEventListener('click', function () { inp.value = Math.min(20, qtd(inp.value) + 1); atualizar(); });
     inp.addEventListener('input', atualizar);
   });
-  function tipoMudou() { campoEnd.hidden = form.tipo.value !== 'entrega'; }
+  const avisoPix = document.getElementById('aviso-pix');
+  function pixMudou() { avisoPix.hidden = form.elements.pagamento.value !== 'pix'; }
+  form.elements.pagamento.addEventListener('change', pixMudou);
+  pixMudou();
+  if (!CD.ENTREGA_ATIVA) { // só retirada na loja (CD.ENTREGA_ATIVA em db.js)
+    document.getElementById('bloco-tipo').hidden = true;
+    document.getElementById('info-retirada').hidden = false;
+    document.getElementById('endereco-retirada').textContent = CD.ENDERECO_RETIRADA;
+  }
+  function tipoMudou() { campoEnd.hidden = !CD.ENTREGA_ATIVA || form.elements.tipo.value !== 'entrega'; }
   form.querySelectorAll('input[name=tipo]').forEach(function (r) { r.addEventListener('change', tipoMudou); });
   tipoMudou();
   atualizar();
@@ -124,8 +144,9 @@ CD.iniciar({ titulo: 'Cadastrar pedido', pagina: 'cadastrar', acesso: 'admin' })
   form.addEventListener('submit', async function (ev) {
     ev.preventDefault();
     const v = {
-      nome: form.nome.value.trim(), telefone: form.telefone.value.trim(), tipo: form.tipo.value,
-      endereco: form.endereco.value.trim(), pagamento: form.pagamento.value, observacoes: form.observacoes.value.trim(),
+      nome: form.elements.nome.value.trim(), telefone: form.elements.telefone.value.trim(),
+      tipo: CD.ENTREGA_ATIVA ? form.elements.tipo.value : 'retirada',
+      endereco: CD.ENTREGA_ATIVA ? form.elements.endereco.value.trim() : '', pagamento: form.elements.pagamento.value, observacoes: form.elements.observacoes.value.trim(),
     };
     const qtds = {};
     inputs.forEach(function (i) { qtds[i.dataset.id] = qtd(i.value); });

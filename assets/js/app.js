@@ -123,11 +123,27 @@ CD.iniciarCarrinho = function (usuario) {
     }
   });
 
-  /* Entrega ou retirada */
+  /* Entrega ou retirada (com a entrega desligada em db.js, só existe a retirada na loja) */
   const campoEndereco = $('campo-endereco');
+  const blocoTipo = $('bloco-tipo'), infoRetirada = $('info-retirada');
+  if (!CD.ENTREGA_ATIVA) {
+    if (blocoTipo) blocoTipo.hidden = true;
+    campoEndereco.hidden = true;
+    infoRetirada.hidden = false;
+    $('endereco-retirada').textContent = CD.ENDERECO_RETIRADA;
+    document.querySelectorAll('.endereco-loja').forEach((el) => { el.textContent = CD.ENDERECO_RETIRADA; });
+    const opCartao = form.elements.pagamento.querySelector('option[value=cartao]');
+    if (opCartao) opCartao.textContent = 'Cartão (na retirada)';
+  }
   form.querySelectorAll('input[name=tipo]').forEach((r) =>
-    r.addEventListener('change', () => { campoEndereco.hidden = form.tipo.value !== 'entrega'; })
+    r.addEventListener('change', () => { if (CD.ENTREGA_ATIVA) campoEndereco.hidden = form.elements.tipo.value !== 'entrega'; })
   );
+
+  /* Aviso da chave Pix: aparece só quando o pagamento escolhido é Pix */
+  const avisoPix = $('aviso-pix');
+  function atualizarPix() { avisoPix.hidden = form.elements.pagamento.value !== 'pix'; }
+  form.elements.pagamento.addEventListener('change', atualizarPix);
+  atualizarPix();
 
   /* Envio do pedido (antes: fetch para pedido.php) */
   function mostrarErro(msg) { erroEl.textContent = msg; erroEl.hidden = false; erroEl.focus && erroEl.focus(); }
@@ -136,11 +152,11 @@ CD.iniciarCarrinho = function (usuario) {
     ev.preventDefault();
     erroEl.hidden = true;
     if (!logado) { aviso.hidden = false; return; }
-    const tipo = form.tipo.value;
-    const endereco = form.endereco.value.trim();
+    const tipo = CD.ENTREGA_ATIVA ? form.elements.tipo.value : 'retirada';
+    const endereco = tipo === 'entrega' ? form.elements.endereco.value.trim() : '';
     if (tipo === 'entrega' && endereco.length < 8) {
       mostrarErro('Informe o endereço completo para a entrega.');
-      form.endereco.focus();
+      form.elements.endereco.focus();
       return;
     }
     btnEnviar.disabled = true;
@@ -149,15 +165,19 @@ CD.iniciarCarrinho = function (usuario) {
       const dados = await CD.enviarPedido({
         tipo: tipo,
         endereco: endereco,
-        pagamento: form.pagamento.value,
-        observacoes: form.observacoes.value.trim(),
+        pagamento: form.elements.pagamento.value,
+        observacoes: form.elements.observacoes.value.trim(),
         itens: itens.map((i) => ({ id: i.id, qtd: i.qtd })),
       });
       if (!dados || !dados.ok) { mostrarErro((dados && dados.erro) || 'Não foi possível enviar o pedido.'); return; }
+      const pagouComPix = form.elements.pagamento.value === 'pix';
       itens = [];
       form.reset();
-      campoEndereco.hidden = false;
+      campoEndereco.hidden = !CD.ENTREGA_ATIVA;
+      atualizarPix();
       $('num-pedido').textContent = '#' + dados.id;
+      $('sucesso-pix').hidden = !pagouComPix;
+      $('sucesso-retirada').hidden = tipo !== 'retirada';
       sucesso.hidden = false;
       render();
       sucesso.querySelector('a').focus();

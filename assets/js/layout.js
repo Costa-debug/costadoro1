@@ -32,6 +32,30 @@
     });
   }
 
+  // Chave Pix: preenche o texto e liga os botões "Copiar chave" (a chave fica em db.js, CHAVE_PIX)
+  function ligarPix() {
+    document.querySelectorAll('.pix__chave').forEach(function (el) { el.textContent = CD.CHAVE_PIX; });
+    document.querySelectorAll('[data-copiar]').forEach(function (btn) {
+      const original = btn.textContent;
+      let timer = null;
+      btn.addEventListener('click', async function () {
+        const texto = CD.CHAVE_PIX;
+        try {
+          await navigator.clipboard.writeText(texto);
+        } catch (x) {
+          const t = document.createElement('textarea');
+          t.value = texto; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+          document.body.appendChild(t); t.select();
+          try { document.execCommand('copy'); } catch (y) {}
+          document.body.removeChild(t);
+        }
+        btn.textContent = 'Copiado!';
+        clearTimeout(timer);
+        timer = setTimeout(function () { btn.textContent = original; }, 1800);
+      });
+    });
+  }
+
   function cabecalho(u, pagina, carrinho) {
     const atual = function (p) { return pagina === p ? ' aria-current="page"' : ''; };
     let nav = '<a href="index.html#cardapio"' + atual('cardapio') + '>Cardápio</a>';
@@ -64,8 +88,8 @@
   const RODAPE =
     '<footer class="rodape"><div class="wrap rodape__in">' +
     '<div><strong class="rodape__nome">Costa D\'Oro</strong><p>Pizzaria • O sabor tem seu valor.</p></div>' +
-    '<div><p><strong>Horário</strong><br>Ter a Dom, das 13h às 23h30</p></div>' +
-    '<div><p><strong>Contato</strong><br>(54) 99987-2017<br>Rua Antônio José Barlete, 10 • Carazinho</p></div>' +
+    '<div><p><strong>Horário</strong><br>Seg a Sex, das 13:30 às 21:30<br>Sáb, das 8:00 às 13:00</p></div>' +
+    '<div><p><strong>Contato</strong><br>(54) 99987-2017<br>' + e(CD.ENDERECO_RETIRADA) + '</p></div>' +
     '</div></footer>';
 
   CD.iniciar = async function (op) {
@@ -84,6 +108,7 @@
     const rodape = document.getElementById('layout-rodape');
     if (rodape) rodape.outerHTML = RODAPE;
     ligarVerSenha();
+    ligarPix();
     CD.liberarPagina();
     return u;
   };

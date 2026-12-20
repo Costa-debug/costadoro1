@@ -133,6 +133,12 @@ $$;
 
 -- ===================== Funções internas =====================
 
+-- Entrega desligada por enquanto: só retirada na loja.
+-- Para voltar a oferecer entrega: troque "false" por "true" abaixo, rode este arquivo de novo
+-- e troque também ENTREGA_ATIVA para true em assets/js/db.js.
+create or replace function public.entrega_ativa()
+returns boolean language sql immutable set search_path = '' as $$ select false $$;
+
 -- Pedido com nome/telefone do cliente (o COALESCE / LEFT JOIN do PHP) e os itens
 create or replace function public._pedido_json(p public.pedidos)
 returns jsonb language sql stable security definer set search_path = '' as $$
@@ -196,6 +202,9 @@ begin
     return jsonb_build_object('erro', 'Entre na sua conta para enviar o pedido.');
   end if;
   if v_tipo not in ('entrega', 'retirada') then return jsonb_build_object('erro', 'Escolha entrega ou retirada.'); end if;
+  if v_tipo = 'entrega' and not public.entrega_ativa() then
+    return jsonb_build_object('erro', 'No momento só temos retirada na loja.');
+  end if;
   if v_pag not in ('pix', 'cartao', 'dinheiro') then return jsonb_build_object('erro', 'Escolha a forma de pagamento.'); end if;
   if v_tipo = 'entrega' and char_length(v_end) < 8 then
     return jsonb_build_object('erro', 'Informe o endereço completo para a entrega.');
@@ -246,6 +255,7 @@ begin
     erros := array_append(erros, 'O telefone precisa ter DDD, por exemplo (54) 99999-9999. Se o cliente não tiver, deixe em branco.');
   end if;
   if v_tipo not in ('entrega', 'retirada') then erros := array_append(erros, 'Escolha entrega ou retirada.'); end if;
+  if v_tipo = 'entrega' and not public.entrega_ativa() then erros := array_append(erros, 'No momento só temos retirada na loja.'); end if;
   if v_pag not in ('pix', 'cartao', 'dinheiro') then erros := array_append(erros, 'Escolha a forma de pagamento.'); end if;
   if v_tipo = 'entrega' and char_length(v_end) < 8 then erros := array_append(erros, 'Informe o endereço completo para a entrega.'); end if;
 
@@ -351,6 +361,7 @@ revoke all on function public.criar_perfil() from public, anon, authenticated;
 revoke all on function public._pedido_json(public.pedidos) from public, anon, authenticated;
 revoke all on function public._inserir_pedido(jsonb, jsonb) from public, anon, authenticated;
 revoke all on function public._inteiro(text) from public, anon, authenticated;
+revoke all on function public.entrega_ativa() from public, anon, authenticated;
 -- Do site: só para quem entrou na conta
 revoke all on function public.e_admin() from public, anon;
 revoke all on function public.eu() from public, anon;
